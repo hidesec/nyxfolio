@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.nyxfolio.nyxfolio</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>NyxIolio</name>
+  <summary>A comfortable ebook reader for Linux</summary>
+  <description>
+    <p>
+      NyxIolio is a modern, comfortable ebook reader for Linux.
+      It supports EPUB, PDF, and comic book formats (CBZ/CBR).
+    </p>
+    <p>Features:</p>
+    <ul>
+      <li>Clean, distraction-free reading interface</li>
+      <li>Multiple reading themes (light, dark, sepia)</li>
+      <li>Adjustable font size and margins</li>
+      <li>Library management with search and filtering</li>
+      <li>Reading progress tracking</li>
+      <li>Keyboard shortcuts for navigation</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">com.nyxfolio.nyxfolio.desktop</launchable>
+  <url type="homepage">https://github.com/hidesec/nyxfolio</url>
+  <url type="bugtracker">https://github.com/hidesec/nyxfolio/issues</url>
+  <developer id="com.nyxfolio">
+    <name>NyxIolio Developers</name>
+  </developer>
+  <content_rating type="oars-1.1" />
+  <releases>
+    <release version="0.1.0" date="2026-08-26">
+      <description>
+        <p>Initial release of NyxIolio.</p>
+      </description>
+    </release>
+  </releases>
+</component>

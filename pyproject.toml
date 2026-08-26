@@ -1,0 +1,32 @@
+[build-system]
+requires = ["meson-python", "pygobject"]
+build-backend = "mesonpy"
+
+[project]
+name = "nyxfolio"
+version = "0.1.0"
+description = "A comfortable ebook reader for Linux"
+readme = "README.md"
+license = {text = "GPL-3.0-or-later"}
+requires-python = ">=3.10"
+dependencies = [
+    "pygobject>=3.42",
+    "pycairo>=1.20",
+]
+
+[project.optional-dependencies]
+epub = ["lxml>=4.9"]
+pdf = ["PyMuPDF>=1.22"]
+cbz = ["Pillow>=9.0"]
+test = ["pytest>=7.0", "pytest-cov"]
+
+[project.scripts]
+nyxfolio = "src.main:main"
+
+[project.urls]
+Homepage = "https://github.com/hidesec/nyxfolio"
+Issues = "https://github.com/hidesec/nyxfolio/issues"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]

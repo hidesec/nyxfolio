@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=NyxIolio
+Comment=A comfortable ebook reader for Linux
+Exec=nyxfolio %f
+Icon=com.nyxfolio.nyxfolio
+Terminal=false
+Type=Application
+Categories=Office;Reader;
+MimeType=application/epub+zip;application/pdf;application/x-cbz;application/x-cbr;
+Keywords=ebook;reader;epub;pdf;comic;
+StartupNotify=true
