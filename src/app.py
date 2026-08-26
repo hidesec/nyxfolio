@@ -10,6 +10,7 @@ gi.require_version("Adw", "1")
 
 from gi.repository import Adw, Gio, GLib, Gtk
 
+from .core.bookmark import AnnotationStore
 from .core.library import Library, LibraryConfig
 from .core.renderer import Renderer, RenderConfig
 from .ui.window import MainWindow
@@ -26,6 +27,7 @@ class Application(Adw.Application):
         self._config_manager = ConfigManager()
         self._library: Optional[Library] = None
         self._renderer: Optional[Renderer] = None
+        self._annotation_store: Optional[AnnotationStore] = None
         self._window: Optional[MainWindow] = None
         self.connect("activate", self._on_activate)
         self.connect("open", self._on_open)
@@ -66,6 +68,8 @@ class Application(Adw.Application):
         FileUtils.ensure_directory(config.library.library_path)
         self._library = Library(library_config)
         self._renderer = Renderer(RenderConfig())
+        annotation_path = FileUtils.get_config_dir() / "annotations.json"
+        self._annotation_store = AnnotationStore(annotation_path)
 
     def _create_window(self) -> None:
         self._window = MainWindow(self)
@@ -77,6 +81,7 @@ class Application(Adw.Application):
 
         self._window.set_library(self._library)
         self._window.set_renderer(self._renderer)
+        self._window.set_annotation_store(self._annotation_store)
         self._window.present()
 
         if self._library.config.library_path.exists():

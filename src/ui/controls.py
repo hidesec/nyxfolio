@@ -15,6 +15,17 @@ class ReadingControls(Gtk.Box):
         "page-navigate": (GObject.SignalFlags.RUN_LAST, None, (int,)),
         "zoom-change": (GObject.SignalFlags.RUN_LAST, None, (float,)),
         "theme-change": (GObject.SignalFlags.RUN_LAST, None, (str,)),
+        "mode-change": (GObject.SignalFlags.RUN_LAST, None, (str,)),
+        "search-next": (GObject.SignalFlags.RUN_LAST, None, ()),
+        "search-previous": (GObject.SignalFlags.RUN_LAST, None, ()),
+        "search-changed": (GObject.SignalFlags.RUN_LAST, None, (str,)),
+        "tts-toggle": (GObject.SignalFlags.RUN_LAST, None, ()),
+        "tts-stop": (GObject.SignalFlags.RUN_LAST, None, ()),
+        "lookup-wikipedia": (GObject.SignalFlags.RUN_LAST, None, ()),
+        "lookup-wiktionary": (GObject.SignalFlags.RUN_LAST, None, ()),
+        "direction-change": (GObject.SignalFlags.RUN_LAST, None, (str,)),
+        "layout-change": (GObject.SignalFlags.RUN_LAST, None, (str,)),
+        "export-data": (GObject.SignalFlags.RUN_LAST, None, ()),
     }
 
     def __init__(self) -> None:
@@ -42,6 +53,15 @@ class ReadingControls(Gtk.Box):
         self._page_spin.set_range(0, max(0, total - 1))
         self._update_nav_buttons()
         self._update_progress_label()
+
+    def set_search_info(self, current: int, total: int) -> None:
+        if total > 0:
+            self._search_info_label.set_text(f"{current + 1}/{total}")
+        else:
+            self._search_info_label.set_text("No results")
+
+    def focus_search(self) -> None:
+        self._search_entry.grab_focus()
 
     def _setup_ui(self) -> None:
         self._prev_button = Gtk.Button(icon_name="go-previous-symbolic")
@@ -72,6 +92,32 @@ class ReadingControls(Gtk.Box):
         separator1 = Gtk.Separator(orientation=Gtk.Orientation.VERTICAL)
         self.append(separator1)
 
+        self._search_entry = Gtk.SearchEntry()
+        self._search_entry.set_placeholder_text("Find in book...")
+        self._search_entry.set_width_chars(16)
+        self._search_entry.connect("search-changed", self._on_search_changed)
+        self._search_entry.connect("next-match", self._on_search_next)
+        self._search_entry.connect("previous-match", self._on_search_previous)
+        self._search_entry.connect("stop-search", self._on_search_stop)
+        self.append(self._search_entry)
+
+        self._search_info_label = Gtk.Label(label="")
+        self._search_info_label.set_width_chars(8)
+        self.append(self._search_info_label)
+
+        self._search_prev_button = Gtk.Button(icon_name="go-up-symbolic")
+        self._search_prev_button.set_tooltip_text("Previous match")
+        self._search_prev_button.connect("clicked", self._on_search_prev_clicked)
+        self.append(self._search_prev_button)
+
+        self._search_next_button = Gtk.Button(icon_name="go-down-symbolic")
+        self._search_next_button.set_tooltip_text("Next match")
+        self._search_next_button.connect("clicked", self._on_search_next_clicked)
+        self.append(self._search_next_button)
+
+        separator2 = Gtk.Separator(orientation=Gtk.Orientation.VERTICAL)
+        self.append(separator2)
+
         self._zoom_out_button = Gtk.Button(icon_name="zoom-out-symbolic")
         self._zoom_out_button.set_tooltip_text("Zoom out")
         self._zoom_out_button.connect("clicked", self._on_zoom_out_clicked)
@@ -86,8 +132,116 @@ class ReadingControls(Gtk.Box):
         self._zoom_in_button.connect("clicked", self._on_zoom_in_clicked)
         self.append(self._zoom_in_button)
 
-        separator2 = Gtk.Separator(orientation=Gtk.Orientation.VERTICAL)
-        self.append(separator2)
+        separator3 = Gtk.Separator(orientation=Gtk.Orientation.VERTICAL)
+        self.append(separator3)
+
+        self._mode_button = Gtk.ToggleButton(icon_name="view-dual-symbolic")
+        self._mode_button.set_tooltip_text("Toggle reading mode (paginated/scroll)")
+        self._mode_button.connect("toggled", self._on_mode_toggled)
+        self.append(self._mode_button)
+
+        self._tools_menu = Gtk.MenuButton()
+        self._tools_menu.set_icon_name("emblem-system-symbolic")
+        self._tools_menu.set_tooltip_text("Tools")
+
+        tools_popover = Gtk.Popover()
+        tools_box = Gtk.Box(
+            orientation=Gtk.Orientation.VERTICAL,
+            spacing=6,
+            margin_top=8,
+            margin_bottom=8,
+            margin_start=8,
+            margin_end=8,
+        )
+
+        tts_label = Gtk.Label(label="Text-to-Speech")
+        tts_label.add_css_class("heading")
+        tts_label.set_xalign(0)
+        tools_box.append(tts_label)
+
+        tts_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        self._tts_play_button = Gtk.Button(icon_name="media-playback-start-symbolic")
+        self._tts_play_button.set_tooltip_text("Read aloud")
+        self._tts_play_button.connect("clicked", self._on_tts_play)
+        tts_box.append(self._tts_play_button)
+
+        self._tts_stop_button = Gtk.Button(icon_name="media-playback-stop-symbolic")
+        self._tts_stop_button.set_tooltip_text("Stop reading")
+        self._tts_stop_button.connect("clicked", self._on_tts_stop)
+        tts_box.append(self._tts_stop_button)
+
+        tools_box.append(tts_box)
+
+        lookup_label = Gtk.Label(label="Lookup")
+        lookup_label.add_css_class("heading")
+        lookup_label.set_xalign(0)
+        tools_box.append(lookup_label)
+
+        lookup_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        wiki_button = Gtk.Button(label="Wikipedia")
+        wiki_button.connect("clicked", self._on_lookup_wikipedia)
+        lookup_box.append(wiki_button)
+
+        dict_button = Gtk.Button(label="Wiktionary")
+        dict_button.connect("clicked", self._on_lookup_wiktionary)
+        lookup_box.append(dict_button)
+
+        tools_box.append(lookup_box)
+
+        direction_label = Gtk.Label(label="Text Direction")
+        direction_label.add_css_class("heading")
+        direction_label.set_xalign(0)
+        tools_box.append(direction_label)
+
+        self._dir_ltr_button = Gtk.ToggleButton(label="LTR")
+        self._dir_rtl_button = Gtk.ToggleButton(label="RTL")
+        self._dir_rtl_button.set_group(self._dir_ltr_button)
+        self._dir_vert_button = Gtk.ToggleButton(label="Vertical")
+        self._dir_vert_button.set_group(self._dir_ltr_button)
+
+        self._dir_ltr_button.connect("toggled", self._on_direction_toggled, "ltr")
+        self._dir_rtl_button.connect("toggled", self._on_direction_toggled, "rtl")
+        self._dir_vert_button.connect("toggled", self._on_direction_toggled, "vertical")
+
+        self._dir_ltr_button.set_active(True)
+
+        dir_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        dir_box.append(self._dir_ltr_button)
+        dir_box.append(self._dir_rtl_button)
+        dir_box.append(self._dir_vert_button)
+        tools_box.append(dir_box)
+
+        layout_label = Gtk.Label(label="Layout")
+        layout_label.add_css_class("heading")
+        layout_label.set_xalign(0)
+        tools_box.append(layout_label)
+
+        self._layout_reflow = Gtk.ToggleButton(label="Reflowable")
+        self._layout_fixed = Gtk.ToggleButton(label="Fixed")
+        self._layout_fixed.set_group(self._layout_reflow)
+
+        self._layout_reflow.connect("toggled", self._on_layout_toggled, "reflowable")
+        self._layout_fixed.connect("toggled", self._on_layout_toggled, "fixed")
+
+        self._layout_reflow.set_active(True)
+
+        layout_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        layout_box.append(self._layout_reflow)
+        layout_box.append(self._layout_fixed)
+        tools_box.append(layout_box)
+
+        export_label = Gtk.Label(label="Export")
+        export_label.add_css_class("heading")
+        export_label.set_xalign(0)
+        tools_box.append(export_label)
+
+        export_button = Gtk.Button(label="Export Data")
+        export_button.connect("clicked", self._on_export_clicked)
+        tools_box.append(export_button)
+
+        tools_popover.set_child(tools_box)
+        self._tools_menu.set_popover(tools_popover)
+        self.append(self._tools_menu)
 
         self._theme_menu = Gtk.MenuButton()
         self._theme_menu.set_icon_name("open-menu-symbolic")
@@ -184,3 +338,55 @@ class ReadingControls(Gtk.Box):
     ) -> None:
         if button.get_active():
             self.emit("theme-change", theme)
+
+    def _on_mode_toggled(self, button: Gtk.ToggleButton) -> None:
+        mode = "scroll" if button.get_active() else "paginated"
+        self.emit("mode-change", mode)
+
+    def _on_direction_toggled(
+        self, button: Gtk.ToggleButton, direction: str
+    ) -> None:
+        if button.get_active():
+            self.emit("direction-change", direction)
+
+    def _on_layout_toggled(
+        self, button: Gtk.ToggleButton, layout: str
+    ) -> None:
+        if button.get_active():
+            self.emit("layout-change", layout)
+
+    def _on_tts_play(self, button: Gtk.Button) -> None:
+        self.emit("tts-toggle")
+
+    def _on_tts_stop(self, button: Gtk.Button) -> None:
+        self.emit("tts-stop")
+
+    def _on_lookup_wikipedia(self, button: Gtk.Button) -> None:
+        self.emit("lookup-wikipedia")
+
+    def _on_lookup_wiktionary(self, button: Gtk.Button) -> None:
+        self.emit("lookup-wiktionary")
+
+    def _on_search_changed(self, entry: Gtk.SearchEntry) -> None:
+        query = entry.get_text()
+        if len(query) >= 2:
+            self.emit("search-changed", query)
+
+    def _on_search_next(self, entry: Gtk.SearchEntry) -> None:
+        self.emit("search-next")
+
+    def _on_search_previous(self, entry: Gtk.SearchEntry) -> None:
+        self.emit("search-previous")
+
+    def _on_search_stop(self, entry: Gtk.SearchEntry) -> None:
+        entry.set_text("")
+        self._search_info_label.set_text("")
+
+    def _on_search_next_clicked(self, button: Gtk.Button) -> None:
+        self.emit("search-next")
+
+    def _on_search_prev_clicked(self, button: Gtk.Button) -> None:
+        self.emit("search-previous")
+
+    def _on_export_clicked(self, button: Gtk.Button) -> None:
+        self.emit("export-data")

@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from src.core.renderer import Renderer, RenderConfig, PageSize
+from src.core.renderer import ReadingMode, Renderer, RenderConfig, PageSize
 
 
 class TestRenderConfig:
@@ -92,7 +92,7 @@ class TestRenderer:
 
     def test_next_page(self, tmp_path: Path) -> None:
         text_file = tmp_path / "test.txt"
-        text_file.write_text("Hello\n" * 100)
+        text_file.write_text("Hello World\n\nSecond paragraph\n\nThird paragraph")
         renderer = Renderer()
         renderer.load_book(text_file)
         result = renderer.next_page()
@@ -100,7 +100,7 @@ class TestRenderer:
 
     def test_previous_page(self, tmp_path: Path) -> None:
         text_file = tmp_path / "test.txt"
-        text_file.write_text("Hello\n" * 100)
+        text_file.write_text("Hello World\n\nSecond paragraph\n\nThird paragraph")
         renderer = Renderer()
         renderer.load_book(text_file)
         renderer.next_page()
@@ -137,3 +137,49 @@ class TestRenderer:
         renderer = Renderer()
         renderer.set_sepia_mode(True)
         assert renderer.config.sepia_mode is True
+
+    def test_reading_mode_default(self) -> None:
+        renderer = Renderer()
+        assert renderer.reading_mode == ReadingMode.PAGINATED
+
+    def test_set_reading_mode(self) -> None:
+        renderer = Renderer()
+        renderer.set_reading_mode(ReadingMode.SCROLLED)
+        assert renderer.reading_mode == ReadingMode.SCROLLED
+
+    def test_search_text(self, tmp_path: Path) -> None:
+        text_file = tmp_path / "test.txt"
+        text_file.write_text("Hello World\nFoo Bar\nHello Again")
+        renderer = Renderer()
+        renderer.load_book(text_file)
+        results = renderer.search_text("Hello")
+        assert len(results) == 2
+        assert results[0].page == 0
+
+    def test_search_text_no_results(self, tmp_path: Path) -> None:
+        text_file = tmp_path / "test.txt"
+        text_file.write_text("Hello World")
+        renderer = Renderer()
+        renderer.load_book(text_file)
+        results = renderer.search_text("xyz")
+        assert len(results) == 0
+
+    def test_search_text_empty_query(self, tmp_path: Path) -> None:
+        text_file = tmp_path / "test.txt"
+        text_file.write_text("Hello World")
+        renderer = Renderer()
+        renderer.load_book(text_file)
+        results = renderer.search_text("")
+        assert len(results) == 0
+
+    def test_toc_empty(self) -> None:
+        renderer = Renderer()
+        assert len(renderer.toc.entries) == 0
+
+    def test_get_page_content(self, tmp_path: Path) -> None:
+        text_file = tmp_path / "test.txt"
+        text_file.write_text("Page one\n\nPage two")
+        renderer = Renderer()
+        renderer.load_book(text_file)
+        content = renderer.get_page_content(0)
+        assert "Page one" in content
